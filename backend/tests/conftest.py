@@ -28,3 +28,18 @@ def client():
     Base.metadata.create_all(engine)
     yield TestClient(app)
     Base.metadata.drop_all(engine)
+
+
+@pytest.fixture()
+def auth(client):
+    """Registra un usuario y devuelve sus headers de autorización."""
+
+    def _register(email="user@example.com"):
+        res = client.post(
+            "/api/v1/auth/register",
+            json={"email": email, "password": "secret123", "name": "Test", "base_currency": "COP"},
+        )
+        assert res.status_code == 201, res.text
+        return {"Authorization": f"Bearer {res.json()['access_token']}"}
+
+    return _register

@@ -5,7 +5,12 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
 from app.core.db import Base
-from app.modules.users import models  # noqa: F401  (registra las tablas en Base.metadata)
+
+# registran las tablas en Base.metadata
+from app.modules.accounts import models as _accounts  # noqa: F401
+from app.modules.categories import models as _categories  # noqa: F401
+from app.modules.transactions import models as _transactions  # noqa: F401
+from app.modules.users import models as _users  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url)

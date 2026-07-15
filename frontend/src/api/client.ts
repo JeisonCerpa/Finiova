@@ -56,5 +56,6 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     const body = await res.json().catch(() => ({ detail: res.statusText }))
     throw new Error(typeof body.detail === 'string' ? body.detail : 'Error inesperado')
   }
+  if (res.status === 204) return undefined as T
   return res.json()
 }

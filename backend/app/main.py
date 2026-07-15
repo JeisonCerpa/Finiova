@@ -2,6 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
+from app.modules.accounts.router import router as accounts_router
+from app.modules.categories.router import router as categories_router
+from app.modules.transactions.router import router as transactions_router
 from app.modules.users.router import auth_router, users_router
 
 app = FastAPI(title="Finance API", version="0.1.0")
@@ -16,6 +19,9 @@ app.add_middleware(
 
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(users_router, prefix="/api/v1")
+app.include_router(accounts_router, prefix="/api/v1")
+app.include_router(categories_router, prefix="/api/v1")
+app.include_router(transactions_router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")

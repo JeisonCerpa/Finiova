@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password, verify_password
+from app.modules.categories.service import seed_defaults
 from app.modules.users.models import User
 from app.modules.users.schemas import RegisterIn
 
@@ -21,6 +22,8 @@ def register_user(db: Session, data: RegisterIn) -> User:
         base_currency=data.base_currency.upper(),
     )
     db.add(user)
+    db.flush()  # asigna user.id antes de sembrar las categorías
+    seed_defaults(db, user.id)
     db.commit()
     db.refresh(user)
     return user
