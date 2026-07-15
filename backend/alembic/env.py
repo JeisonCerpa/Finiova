@@ -8,7 +8,10 @@ from app.core.db import Base
 
 # registran las tablas en Base.metadata
 from app.modules.accounts import models as _accounts  # noqa: F401
+from app.modules.budgets import models as _budgets  # noqa: F401
 from app.modules.categories import models as _categories  # noqa: F401
+from app.modules.goals import models as _goals  # noqa: F401
+from app.modules.loans import models as _loans  # noqa: F401
 from app.modules.transactions import models as _transactions  # noqa: F401
 from app.modules.users import models as _users  # noqa: F401
 

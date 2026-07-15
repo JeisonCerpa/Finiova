@@ -21,5 +21,7 @@ class Account(Base):
     )
     currency: Mapped[str] = mapped_column(String(3))
     initial_balance: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=Decimal("0"))
+    # solo para type=credit_card: cupo total; disponible = credit_limit + balance (negativo)
+    credit_limit: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

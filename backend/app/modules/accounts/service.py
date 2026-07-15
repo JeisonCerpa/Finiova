@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException
@@ -6,8 +7,13 @@ from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.accounts.models import Account
-from app.modules.accounts.schemas import AccountIn, AccountPatch
+from app.modules.accounts.schemas import AccountIn, AccountPatch, AdjustIn, NetworthOut
+from app.modules.categories.service import get_or_create
+from app.modules.loans.models import Loan
 from app.modules.transactions.models import Transaction
+
+# categorías de sistema para los ajustes de valor (inversiones, cuadres de efectivo)
+ADJUST_CATEGORIES = {"income": "Rendimientos", "expense": "Pérdida de inversión"}
 
 
 def _balances(db: Session, user_id: uuid.UUID) -> dict[uuid.UUID, Decimal]:
@@ -81,6 +87,72 @@ def update_account(
     db.commit()
     db.refresh(account)
     return _with_balance(account, _balances(db, user_id))
+
+
+def adjust_balance(
+    db: Session, user_id: uuid.UUID, account_id: uuid.UUID, data: AdjustIn
+) -> Transaction:
+    account = get_account(db, user_id, account_id)
+    balance = account.initial_balance + _balances(db, user_id).get(account.id, Decimal("0"))
+    delta = data.new_balance - balance
+    if delta == 0:
+        raise HTTPException(status_code=400, detail="El saldo ya es ese valor")
+    kind = "income" if delta > 0 else "expense"
+    category = get_or_create(db, user_id, ADJUST_CATEGORIES[kind], kind)
+    transaction = Transaction(
+        user_id=user_id,
+        account_id=account.id,
+        kind=kind,
+        amount=abs(delta),
+        currency=account.currency,
+        category_id=category.id,
+        date=data.date or date.today(),
+        description="Ajuste de valor",
+    )
+    db.add(transaction)
+    db.commit()
+    db.refresh(transaction)
+    return transaction
+
+
+def networth(db: Session, user_id: uuid.UUID) -> list[NetworthOut]:
+    # import diferido: loans.service importa este módulo
+    from app.modules.loans.service import _paid_capital
+
+    totals: dict[str, dict[str, Decimal]] = {}
+
+    def bucket(currency: str) -> dict[str, Decimal]:
+        return totals.setdefault(currency, {"assets": Decimal("0"), "debts": Decimal("0")})
+
+    deltas = _balances(db, user_id)
+    for account in db.scalars(select(Account).where(Account.user_id == user_id)):
+        balance = account.initial_balance + deltas.get(account.id, Decimal("0"))
+        entry = bucket(account.currency)
+        if balance >= 0:
+            entry["assets"] += balance
+        else:
+            entry["debts"] += -balance
+
+    paid = _paid_capital(db, user_id)
+    loans = db.scalars(select(Loan).where(Loan.user_id == user_id, Loan.is_closed.is_(False)))
+    for loan in loans:
+        pending = loan.principal - paid.get(loan.id, Decimal("0"))
+        entry = bucket(loan.currency)
+        # lo que me deben es un activo; lo que debo, una deuda
+        if loan.kind == "lent":
+            entry["assets"] += pending
+        else:
+            entry["debts"] += pending
+
+    return [
+        NetworthOut(
+            currency=currency,
+            assets=entry["assets"],
+            debts=entry["debts"],
+            net=entry["assets"] - entry["debts"],
+        )
+        for currency, entry in sorted(totals.items())
+    ]
 
 
 def delete_account(db: Session, user_id: uuid.UUID, account_id: uuid.UUID) -> None:

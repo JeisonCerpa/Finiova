@@ -1,4 +1,5 @@
 import uuid
+from datetime import date as date_type
 from decimal import Decimal
 from typing import Literal
 
@@ -12,6 +13,7 @@ class AccountIn(BaseModel):
     type: AccountType
     currency: str = Field(min_length=3, max_length=3)
     initial_balance: Decimal = Decimal("0")
+    credit_limit: Decimal | None = Field(None, gt=0)
 
 
 class AccountPatch(BaseModel):
@@ -19,6 +21,7 @@ class AccountPatch(BaseModel):
     type: AccountType | None = None
     initial_balance: Decimal | None = None
     is_archived: bool | None = None
+    credit_limit: Decimal | None = Field(None, gt=0)
     # currency no es editable: las transacciones existentes quedarían en moneda inconsistente
 
 
@@ -31,4 +34,17 @@ class AccountOut(BaseModel):
     currency: str
     initial_balance: Decimal
     is_archived: bool
+    credit_limit: Decimal | None
     balance: Decimal
+
+
+class AdjustIn(BaseModel):
+    new_balance: Decimal
+    date: date_type | None = None
+
+
+class NetworthOut(BaseModel):
+    currency: str
+    assets: Decimal
+    debts: Decimal
+    net: Decimal

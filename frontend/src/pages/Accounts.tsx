@@ -1,20 +1,31 @@
 import { useState } from 'react'
 import {
   useAccounts,
+  useAdjustBalance,
   useCreateAccount,
   useDeleteAccount,
+  useNetworth,
   useUpdateAccount,
+  type Account,
   type AccountType,
 } from '../api/accounts'
 import { ACCOUNT_TYPE_LABELS, money } from '../format'
 
-const emptyForm = { name: '', type: 'bank' as AccountType, currency: 'COP', initial_balance: '0' }
+const emptyForm = {
+  name: '',
+  type: 'bank' as AccountType,
+  currency: 'COP',
+  initial_balance: '0',
+  credit_limit: '',
+}
 
 export default function Accounts() {
   const { data: accounts = [], isLoading } = useAccounts()
+  const { data: networth = [] } = useNetworth()
   const createAccount = useCreateAccount()
   const updateAccount = useUpdateAccount()
   const deleteAccount = useDeleteAccount()
+  const adjustBalance = useAdjustBalance()
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
@@ -22,21 +33,34 @@ export default function Accounts() {
   const active = accounts.filter((a) => !a.is_archived)
   const archived = accounts.filter((a) => a.is_archived)
 
-  // total por moneda (sin conversión: eso llega con los reportes de la fase 4)
-  const totals = new Map<string, number>()
-  for (const account of active) {
-    totals.set(account.currency, (totals.get(account.currency) ?? 0) + Number(account.balance))
-  }
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     try {
-      await createAccount.mutateAsync(form)
+      await createAccount.mutateAsync({
+        name: form.name,
+        type: form.type,
+        currency: form.currency,
+        initial_balance: form.initial_balance,
+        credit_limit: form.type === 'credit_card' && form.credit_limit ? form.credit_limit : null,
+      })
       setForm(emptyForm)
       setShowForm(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error inesperado')
+    }
+  }
+
+  async function onAdjust(account: Account) {
+    // ponytail: prompt nativo en vez de un modal; suficiente para un solo campo
+    const value = window.prompt(
+      `Nuevo valor de "${account.name}" (actual: ${money(account.balance, account.currency)})`
+    )
+    if (!value) return
+    try {
+      await adjustBalance.mutateAsync({ id: account.id, new_balance: value.replace(',', '.') })
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Error inesperado')
     }
   }
 
@@ -64,12 +88,22 @@ export default function Accounts() {
         </button>
       </div>
 
-      {[...totals.entries()].length > 0 && (
+      {networth.length > 0 && (
         <div className="flex flex-wrap gap-4">
-          {[...totals.entries()].map(([currency, total]) => (
-            <div key={currency} className="rounded-xl bg-white px-5 py-3 shadow-sm">
-              <p className="text-xs text-gray-500">Total {currency}</p>
-              <p className="text-xl font-semibold text-gray-900">{money(total, currency)}</p>
+          {networth.map((entry) => (
+            <div key={entry.currency} className="rounded-xl bg-white px-5 py-3 shadow-sm">
+              <p className="text-xs text-gray-500">Patrimonio {entry.currency}</p>
+              <p
+                className={`text-xl font-semibold ${
+                  Number(entry.net) < 0 ? 'text-red-600' : 'text-gray-900'
+                }`}
+              >
+                {money(entry.net, entry.currency)}
+              </p>
+              <p className="text-xs text-gray-500">
+                Activos {money(entry.assets, entry.currency)} · Deudas{' '}
+                {money(entry.debts, entry.currency)}
+              </p>
             </div>
           ))}
         </div>
@@ -124,6 +158,19 @@ export default function Accounts() {
               className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
             />
           </label>
+          {form.type === 'credit_card' && (
+            <label className="block">
+              <span className="mb-1 block text-sm text-gray-700">Cupo total</span>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                value={form.credit_limit}
+                onChange={(e) => setForm({ ...form, credit_limit: e.target.value })}
+                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
+              />
+            </label>
+          )}
           {error && (
             <p className="text-sm text-red-600 sm:col-span-2" role="alert">
               {error}
@@ -152,6 +199,13 @@ export default function Accounts() {
               <div className="flex gap-2 text-xs">
                 <button
                   type="button"
+                  onClick={() => onAdjust(account)}
+                  className="text-blue-600 hover:underline"
+                >
+                  Actualizar valor
+                </button>
+                <button
+                  type="button"
                   onClick={() => updateAccount.mutate({ id: account.id, is_archived: true })}
                   className="text-gray-400 hover:text-gray-700"
                 >
@@ -166,9 +220,20 @@ export default function Accounts() {
                 </button>
               </div>
             </div>
-            <p className="mt-3 text-2xl font-semibold text-gray-900">
+            <p
+              className={`mt-3 text-2xl font-semibold ${
+                Number(account.balance) < 0 ? 'text-red-600' : 'text-gray-900'
+              }`}
+            >
               {money(account.balance, account.currency)}
             </p>
+            {account.type === 'credit_card' && account.credit_limit && (
+              <p className="mt-1 text-xs text-gray-500">
+                Disponible{' '}
+                {money(Number(account.credit_limit) + Number(account.balance), account.currency)}{' '}
+                de {money(account.credit_limit, account.currency)} de cupo
+              </p>
+            )}
           </li>
         ))}
       </ul>

@@ -23,6 +23,20 @@ DEFAULT_CATEGORIES = (
 )
 
 
+def get_or_create(db: Session, user_id: uuid.UUID, name: str, kind: str) -> Category:
+    """Para categorías de sistema (ajustes de valor); las crea la primera vez que se usan."""
+    category = db.scalar(
+        select(Category).where(
+            Category.user_id == user_id, Category.name == name, Category.kind == kind
+        )
+    )
+    if category is None:
+        category = Category(user_id=user_id, name=name, kind=kind)
+        db.add(category)
+        db.flush()
+    return category
+
+
 def seed_defaults(db: Session, user_id: uuid.UUID) -> None:
     db.add_all(Category(user_id=user_id, name=name, kind=kind) for name, kind in DEFAULT_CATEGORIES)
 

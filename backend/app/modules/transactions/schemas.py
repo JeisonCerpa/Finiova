@@ -40,6 +40,8 @@ class TransactionOut(BaseModel):
     category_id: uuid.UUID | None
     transfer_account_id: uuid.UUID | None
     transfer_amount: Decimal | None
+    loan_id: uuid.UUID | None
+    interest_amount: Decimal | None
     date: date_type
     description: str
     created_at: datetime

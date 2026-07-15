@@ -10,6 +10,7 @@ export interface Account {
   currency: string
   initial_balance: string
   is_archived: boolean
+  credit_limit: string | null
   balance: string
 }
 
@@ -18,6 +19,21 @@ export interface AccountIn {
   type: AccountType
   currency: string
   initial_balance: string
+  credit_limit?: string | null
+}
+
+export interface Networth {
+  currency: string
+  assets: string
+  debts: string
+  net: string
+}
+
+export function useNetworth() {
+  return useQuery({
+    queryKey: ['networth'],
+    queryFn: () => api<Networth[]>('/accounts/networth'),
+  })
 }
 
 export function useAccounts() {
@@ -26,7 +42,24 @@ export function useAccounts() {
 
 function useInvalidateAccounts() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: ['accounts'] })
+  return () => {
+    queryClient.invalidateQueries({ queryKey: ['accounts'] })
+    queryClient.invalidateQueries({ queryKey: ['networth'] })
+  }
+}
+
+export function useAdjustBalance() {
+  const invalidate = useInvalidateAccounts()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, new_balance }: { id: string; new_balance: string }) =>
+      api(`/accounts/${id}/adjust`, { method: 'POST', body: JSON.stringify({ new_balance }) }),
+    onSuccess: () => {
+      invalidate()
+      queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      queryClient.invalidateQueries({ queryKey: ['categories'] })
+    },
+  })
 }
 
 export function useCreateAccount() {

@@ -6,6 +6,9 @@ const links = [
   { to: '/', label: 'Cuentas' },
   { to: '/transactions', label: 'Transacciones' },
   { to: '/categories', label: 'Categorías' },
+  { to: '/loans', label: 'Préstamos' },
+  { to: '/goals', label: 'Metas' },
+  { to: '/budgets', label: 'Presupuestos' },
 ]
 
 export default function Layout() {

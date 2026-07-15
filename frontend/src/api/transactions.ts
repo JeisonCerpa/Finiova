@@ -57,10 +57,12 @@ export function useTransactions(filters: TransactionFilters) {
 
 function useInvalidate() {
   const queryClient = useQueryClient()
-  // las transacciones mueven los saldos de las cuentas
+  // las transacciones mueven los saldos de las cuentas (y con ellos el patrimonio y los préstamos)
   return () => {
     queryClient.invalidateQueries({ queryKey: ['transactions'] })
     queryClient.invalidateQueries({ queryKey: ['accounts'] })
+    queryClient.invalidateQueries({ queryKey: ['networth'] })
+    queryClient.invalidateQueries({ queryKey: ['loans'] })
   }
 }
 
