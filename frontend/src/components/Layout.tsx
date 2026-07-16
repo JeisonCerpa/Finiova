@@ -3,7 +3,8 @@ import { useMe } from '../api/auth'
 import { clearTokens } from '../api/client'
 
 const links = [
-  { to: '/', label: 'Cuentas' },
+  { to: '/', label: 'Resumen' },
+  { to: '/accounts', label: 'Cuentas' },
   { to: '/transactions', label: 'Transacciones' },
   { to: '/categories', label: 'Categorías' },
   { to: '/loans', label: 'Préstamos' },

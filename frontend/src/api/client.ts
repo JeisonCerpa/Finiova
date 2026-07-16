@@ -59,3 +59,21 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (res.status === 204) return undefined as T
   return res.json()
 }
+
+export async function downloadFile(path: string, filename: string) {
+  const doFetch = () =>
+    fetch(`${API_URL}/api/v1${path}`, {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    })
+
+  let res = await doFetch()
+  if (res.status === 401 && (await tryRefresh())) res = await doFetch()
+  if (!res.ok) throw new Error('No se pudo descargar el archivo')
+
+  const url = URL.createObjectURL(await res.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}

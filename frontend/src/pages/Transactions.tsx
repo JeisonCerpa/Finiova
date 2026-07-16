@@ -7,6 +7,7 @@ import {
   useTransactions,
   type TransactionKind,
 } from '../api/transactions'
+import { downloadFile } from '../api/client'
 import { money } from '../format'
 
 const PAGE_SIZE = 20
@@ -85,6 +86,18 @@ export default function Transactions() {
     }
   }
 
+  async function onExport() {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) params.set(key, value)
+    }
+    try {
+      await downloadFile(`/transactions/export?${params}`, 'transacciones.csv')
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Error inesperado')
+    }
+  }
+
   async function onDelete(id: string) {
     if (!window.confirm('¿Eliminar esta transacción?')) return
     try {
@@ -102,13 +115,22 @@ export default function Transactions() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-semibold text-gray-900">Transacciones</h2>
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-        >
-          {showForm ? 'Cancelar' : 'Nueva transacción'}
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onExport}
+            className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+          >
+            Exportar CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            {showForm ? 'Cancelar' : 'Nueva transacción'}
+          </button>
+        </div>
       </div>
 
       {showForm && (

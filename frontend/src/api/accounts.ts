@@ -58,6 +58,7 @@ export function useAdjustBalance() {
       invalidate()
       queryClient.invalidateQueries({ queryKey: ['transactions'] })
       queryClient.invalidateQueries({ queryKey: ['categories'] })
+      queryClient.invalidateQueries({ queryKey: ['analytics'] })
     },
   })
 }

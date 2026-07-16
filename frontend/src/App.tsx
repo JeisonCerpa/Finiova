@@ -4,6 +4,7 @@ import Layout from './components/Layout'
 import Accounts from './pages/Accounts'
 import Budgets from './pages/Budgets'
 import Categories from './pages/Categories'
+import Dashboard from './pages/Dashboard'
 import Goals from './pages/Goals'
 import Loans from './pages/Loans'
 import Login from './pages/Login'
@@ -28,7 +29,8 @@ export default function App() {
           </Protected>
         }
       >
-        <Route index element={<Accounts />} />
+        <Route index element={<Dashboard />} />
+        <Route path="accounts" element={<Accounts />} />
         <Route path="transactions" element={<Transactions />} />
         <Route path="categories" element={<Categories />} />
         <Route path="loans" element={<Loans />} />

@@ -1,3 +1,5 @@
+import csv
+import io
 import uuid
 from datetime import date as date_type
 
@@ -5,10 +7,14 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.modules.accounts.models import Account
 from app.modules.accounts.service import get_account
+from app.modules.categories.models import Category
 from app.modules.categories.service import get_category
 from app.modules.transactions.models import Transaction
 from app.modules.transactions.schemas import TransactionIn, TransactionPatch
+
+KIND_LABELS = {"income": "Ingreso", "expense": "Gasto", "transfer": "Transferencia"}
 
 
 def _validate_category(db: Session, user_id: uuid.UUID, category_id: uuid.UUID, kind: str) -> None:
@@ -94,6 +100,47 @@ def list_transactions(
         .limit(size)
     ).all()
     return items, total
+
+
+def export_csv(
+    db: Session,
+    user_id: uuid.UUID,
+    account_id: uuid.UUID | None = None,
+    category_id: uuid.UUID | None = None,
+    kind: str | None = None,
+    date_from: date_type | None = None,
+    date_to: date_type | None = None,
+) -> str:
+    # ponytail: tope de 10.000 filas, de sobra para uso personal
+    items, _ = list_transactions(
+        db, user_id, account_id, category_id, kind, date_from, date_to, page=1, size=10000
+    )
+    accounts = dict(
+        db.execute(select(Account.id, Account.name).where(Account.user_id == user_id)).all()
+    )
+    categories = dict(
+        db.execute(select(Category.id, Category.name).where(Category.user_id == user_id)).all()
+    )
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["Fecha", "Tipo", "Monto", "Moneda", "Categoría", "Cuenta", "Descripción"])
+    for tx in items:
+        account = accounts.get(tx.account_id, "")
+        if tx.transfer_account_id:
+            account = f"{account} → {accounts.get(tx.transfer_account_id, '')}"
+        writer.writerow(
+            [
+                tx.date.isoformat(),
+                KIND_LABELS[tx.kind],
+                str(tx.amount),
+                tx.currency,
+                categories.get(tx.category_id, ""),
+                account,
+                tx.description,
+            ]
+        )
+    return buffer.getvalue()
 
 
 def update_transaction(

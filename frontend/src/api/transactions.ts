@@ -63,6 +63,7 @@ function useInvalidate() {
     queryClient.invalidateQueries({ queryKey: ['accounts'] })
     queryClient.invalidateQueries({ queryKey: ['networth'] })
     queryClient.invalidateQueries({ queryKey: ['loans'] })
+    queryClient.invalidateQueries({ queryKey: ['analytics'] })
   }
 }
 

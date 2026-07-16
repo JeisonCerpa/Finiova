@@ -1,7 +1,7 @@
 import uuid
 from datetime import date as date_type
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -35,6 +35,25 @@ def list_transactions(
         db, user.id, account_id, category_id, kind, date_from, date_to, page, size
     )
     return TransactionPage(items=items, total=total, page=page, size=size)
+
+
+# antes de /{transaction_id} para que "export" no se parsee como UUID
+@router.get("/export")
+def export_transactions(
+    account_id: uuid.UUID | None = None,
+    category_id: uuid.UUID | None = None,
+    kind: TransactionKind | None = None,
+    date_from: date_type | None = Query(None, alias="from"),
+    date_to: date_type | None = Query(None, alias="to"),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    csv_text = service.export_csv(db, user.id, account_id, category_id, kind, date_from, date_to)
+    return Response(
+        content="\ufeff" + csv_text,  # BOM para que Excel abra bien los acentos
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="transacciones.csv"'},
+    )
 
 
 @router.post("", response_model=TransactionOut, status_code=201)

@@ -12,6 +12,7 @@ from app.modules.budgets import models as _budgets  # noqa: F401
 from app.modules.categories import models as _categories  # noqa: F401
 from app.modules.goals import models as _goals  # noqa: F401
 from app.modules.loans import models as _loans  # noqa: F401
+from app.modules.rates import models as _rates  # noqa: F401
 from app.modules.transactions import models as _transactions  # noqa: F401
 from app.modules.users import models as _users  # noqa: F401
 
